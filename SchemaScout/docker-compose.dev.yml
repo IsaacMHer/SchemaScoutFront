@@ -1,0 +1,42 @@
+# Override configuration for development
+# Extend the base docker-compose.yml with development-specific settings
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+version: '3.9'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+      args:
+        - CONFIGURATION=Debug
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Logging__LogLevel__Default: Debug
+      Logging__LogLevel__Microsoft: Warning
+    volumes:
+      - ./src:/src:ro
+      - ./logs/api:/app/logs
+    ports:
+      - "8080:8080"
+
+  frontend:
+    environment:
+      VITE_API_URL: http://localhost:8080
+    volumes:
+      - ../FrontendSchema/src:/app/src:ro
+      - ../FrontendSchema/public:/app/public:ro
+      - ../FrontendSchema/vite.config.ts:/app/vite.config.ts:ro
+    ports:
+      - "3000:3000"
+
+  db:
+    environment:
+      POSTGRES_INITDB_ARGS: "-c log_statement=all"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+
+volumes:
+  db_data:
